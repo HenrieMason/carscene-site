@@ -1401,11 +1401,8 @@ export default function Dream3Page() {
       {/* ================= UNBOXING: COUNTDOWN 3-2-1 + REVEAL ================= */}
       {step === 5 && (
         <section className="mx-auto w-full max-w-[540px] text-center">
-          <div
-            className={`relative mx-auto mt-6 w-full overflow-hidden ${
-              unboxPhase === "countdown" ? "min-h-[420px]" : ""
-            }`}
-          >
+          {/* Fixed-size stage: same room for the shaking box, the opening box and the shirt */}
+          <div className="relative mx-auto mt-6 aspect-square w-full overflow-hidden">
             {unboxPhase === "countdown" && (
               <div
                 key={countdown}
