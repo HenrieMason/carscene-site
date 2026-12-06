@@ -1217,7 +1217,7 @@ export default function Dream3Page() {
                 key={wizard ? step : "editor"}
                 className={`font-black tracking-tight ${
                   wizard
-                    ? "text-[clamp(0.95rem,4.3vw,2rem)] whitespace-nowrap"
+                    ? "text-[clamp(1.1rem,5.2vw,2.5rem)] whitespace-nowrap"
                     : "text-2xl sm:text-3xl whitespace-nowrap"
                 }`}
                 style={wizard ? { animation: "fadeUp .4s ease both" } : undefined}
@@ -1478,7 +1478,7 @@ export default function Dream3Page() {
         <section className="mx-auto w-full max-w-[540px]">
           {renderProgressDots()}
           <h1
-            className="mb-5 text-center font-black tracking-tight text-[clamp(0.95rem,4.3vw,2rem)] whitespace-nowrap"
+            className="mb-5 text-center font-black tracking-tight text-[clamp(1.1rem,5.2vw,2.5rem)] whitespace-nowrap"
             style={{ animation: "fadeUp .4s ease both" }}
           >
             {WIZARD_QUESTIONS[3]}
@@ -1505,7 +1505,7 @@ export default function Dream3Page() {
         <section className="mx-auto w-full max-w-[540px]">
           {renderProgressDots()}
           <h1
-            className="mb-5 text-center font-black tracking-tight text-[clamp(0.95rem,4.3vw,2rem)] whitespace-nowrap"
+            className="mb-5 text-center font-black tracking-tight text-[clamp(1.1rem,5.2vw,2.5rem)] whitespace-nowrap"
             style={{ animation: "fadeUp .4s ease both" }}
           >
             {WIZARD_QUESTIONS[4]}
