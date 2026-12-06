@@ -281,14 +281,12 @@ export default function Dream3Page() {
     );
   }
   const allCars = cars as Car[];
-  const posterRef = useRef<HTMLDivElement>(null);
   const exportRef = useRef<HTMLDivElement>(null);
   const designGenerationRef = useRef(0);
   const shareExportRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchSectionRef = useRef<HTMLDivElement>(null);
   const searchResultsScrollRef = useRef<HTMLDivElement>(null);
-  const instructionsRef = useRef<HTMLDivElement>(null);
   const SHOPIFY_STORE_URL = "https://carscenebrand.com";
   const SHIRT_COLORS = {
     White: {
@@ -373,8 +371,6 @@ export default function Dream3Page() {
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null);
   const [featuredSeed, setFeaturedSeed] = useState(0);
   const [hasCustomizedDream3, setHasCustomizedDream3] = useState(false);
-  const [showShuffleConfirm, setShowShuffleConfirm] = useState(false);
-  const [showRestartConfirm, setShowRestartConfirm] = useState(false);
   // NEW: guided flow state
   const [step, setStep] = useState(0);
   const [sizeChosen, setSizeChosen] = useState(false);
@@ -451,9 +447,6 @@ export default function Dream3Page() {
     useState<Promise<Blob> | null>(null);
   const [pulseCheckout, setPulseCheckout] = useState(false);
   const [showIntroPopup, setShowIntroPopup] = useState(false);
-  const [email, setEmail] = useState("");
-  const [emailSubmitted, setEmailSubmitted] = useState(false);
-  const [isSubmittingEmail, setIsSubmittingEmail] = useState(false);
   const [shirtColor, setShirtColor] = useState<ShirtColor>("Black");
   const [shirtSize, setShirtSize] = useState<ShirtSize>("L");
   const allSlotsFilled = slots.every((slot) => slot !== null);
@@ -586,16 +579,6 @@ export default function Dream3Page() {
         .slice(0, 100)
     );
   }, [featuredSeed]);
-  function randomizeDream3() {
-    setSlots(getRandomDream3());
-    setSelectedSlot(null);
-    setSelectedBrand(null);
-    setQuery("");
-    setDeleteReadySlot(null);
-    setHasCustomizedDream3(false);
-    setPreparedDesignBlob(null);
-    setPrepareDesignPromise(null);
-  }
   function emptyDream3() {
     setSlots(Array(3).fill(null));
     setSelectedSlot(null);
@@ -605,37 +588,6 @@ export default function Dream3Page() {
     setHasCustomizedDream3(false);
     setPreparedDesignBlob(null);
     setPrepareDesignPromise(null);
-  }
-  function shuffleDream3() {
-    if (hasCustomizedDream3) {
-      setShowShuffleConfirm(true);
-      return;
-    }
-    randomizeDream3();
-  }
-  function shuffleCarOrder() {
-    if (!allSlotsFilled) return;
-    setSlots((current) => {
-      const next = [...current];
-      // Shuffle until the order is actually different
-      let shuffled = [...next];
-      do {
-        shuffled = [...next].sort(() => Math.random() - 0.5);
-      } while (
-        shuffled.every((car, index) => car?.id === next[index]?.id)
-      );
-      return shuffled;
-    });
-    setSelectedSlot(null);
-    setPreparedDesignBlob(null);
-    setPrepareDesignPromise(null);
-  }
-  function restartDream3() {
-    if (hasCustomizedDream3 || slots.some((slot) => slot !== null)) {
-      setShowRestartConfirm(true);
-      return;
-    }
-    performRestartDream3();
   }
   function performRestartDream3() {
     emptyDream3();
@@ -649,96 +601,24 @@ export default function Dream3Page() {
     });
   }
   function addCarToTargetSlot(car: Car) {
-    setHasCustomizedDream3(true);
     setPreparedDesignBlob(null);
     setPrepareDesignPromise(null);
-    // NEW: during the guided flow the question number decides which slot gets filled
-    const inWizard = step < 3;
+    // The question number decides which slot gets filled
     setSlots((current) => {
       const next = current.slice(0, 3);
       while (next.length < 3) {
         next.push(null);
       }
-      const indexToReplace = inWizard
-        ? step
-        : selectedSlot !== null && selectedSlot >= 0 && selectedSlot < 3
-        ? selectedSlot
-        : next.findIndex((slot) => slot === null);
-      if (indexToReplace === -1) {
-        next[2] = car;
-      } else {
-        next[indexToReplace] = car;
-      }
-      return next.slice(0, 3);
+      next[step] = car;
+      return next;
     });
-    setSelectedSlot(null);
     setSelectedBrand(null);
     setQuery("");
     setSearchView("featured");
     setFeaturedSeed((s) => s + 1);
-    setDeleteReadySlot(null);
     searchResultsScrollRef.current?.scrollTo({ top: 0 });
-    if (inWizard) {
-      // NEW: advance to the next question
-      setStep((s) => s + 1);
-      window.scrollTo({ top: 0, behavior: "smooth" });
-      return;
-    }
-    // Every car selection returns the visitor to the shirt preview.
-    setTimeout(() => {
-      instructionsRef.current?.scrollIntoView({
-        behavior: "smooth",
-        block: "start",
-      });
-    }, 150);
-  }
-  function selectSlot(index: number) {
-    setSelectedSlot(index);
-    setSelectedBrand(null);
-    setQuery("");
-    setSearchView("featured");
-    setDeleteReadySlot(null);
-    setTimeout(() => {
-      if (!searchSectionRef.current) return;
-      const y =
-        searchSectionRef.current.getBoundingClientRect().top +
-        window.scrollY -
-        8;
-      window.scrollTo({
-        top: y,
-        behavior: "smooth",
-      });
-    }, 100);
-    setTimeout(() => {
-      searchInputRef.current?.focus();
-    }, 450);
-  }
-  async function submitEmail() {
-    if (!email.includes("@") || isSubmittingEmail) return;
-    try {
-      setIsSubmittingEmail(true);
-      const response = await fetch("https://formspree.io/f/xvzjpogb", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify({
-          email,
-          source: "Dream 3",
-          coupon: "DREAM3",
-        }),
-      });
-      if (!response.ok) {
-        throw new Error("Formspree submission failed.");
-      }
-      setEmailSubmitted(true);
-    } catch (error) {
-      console.error(error);
-      alert("Could not save email. Try again.");
-    } finally {
-      setIsSubmittingEmail(false);
-    }
+    setStep((s) => s + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
   async function waitForPosterImages(node: HTMLElement) {
     const images = Array.from(node.querySelectorAll("img"));
@@ -1014,7 +894,7 @@ export default function Dream3Page() {
                 setSizeChosen(true);
               }}
               className={`h-12 text-sm font-black transition active:scale-[0.97] ${
-                shirtSize === size && (sizeChosen || step === 6)
+                shirtSize === size && sizeChosen
                   ? "bg-red-600 text-white"
                   : "bg-white/10 text-white hover:bg-white/15"
               } ${
@@ -1042,8 +922,6 @@ export default function Dream3Page() {
   }, [slots]);
   function renderDream3Design(exportMode = false) {
     const borderColor = gridColor(shirtColor);
-    // NEW: slots are only tappable in the full editor (step 6)
-    const interactive = !exportMode && step === 6;
     return (
       <div
         className={`relative w-full overflow-hidden transition-transform duration-300 ${
@@ -1079,7 +957,6 @@ export default function Dream3Page() {
                 <button
                   key={`preview-slot-${realIndex}`}
                   type="button"
-                  onClick={interactive ? () => selectSlot(realIndex) : undefined}
                   style={{
                     backgroundColor: "transparent",
                     borderColor,
@@ -1168,7 +1045,6 @@ export default function Dream3Page() {
                 <button
                   key={`export-slot-${realIndex}`}
                   type="button"
-                  onClick={exportMode ? undefined : () => selectSlot(realIndex)}
                   className="aspect-square overflow-hidden p-0 transition"
                   style={{
                     backgroundColor:
@@ -1204,9 +1080,8 @@ export default function Dream3Page() {
       </div>
     );
   }
-  // The original search section, now shared by the guided flow and the full editor.
-  // `wizard` swaps the heading for the current question.
-  function renderSearchPanel(wizard: boolean) {
+  // The search section shown under each car question.
+  function renderSearchPanel() {
     return (
           <div
             ref={searchSectionRef}
@@ -1214,15 +1089,11 @@ export default function Dream3Page() {
           >
             <div className="mb-4">
               <h1
-                key={wizard ? step : "editor"}
-                className={`font-black tracking-tight ${
-                  wizard
-                    ? "text-[clamp(1.1rem,5.2vw,2.5rem)] whitespace-nowrap"
-                    : "text-2xl sm:text-3xl whitespace-nowrap"
-                }`}
-                style={wizard ? { animation: "fadeUp .4s ease both" } : undefined}
+                key={step}
+                className="font-black tracking-tight text-[clamp(1.1rem,5.2vw,2.5rem)] whitespace-nowrap"
+                style={{ animation: "fadeUp .4s ease both" }}
               >
-                {wizard ? WIZARD_QUESTIONS[step] : "Select Your 3 Dream Cars"}
+                {WIZARD_QUESTIONS[step]}
               </h1>
             </div>
             <input
@@ -1443,7 +1314,7 @@ export default function Dream3Page() {
         @keyframes pop { 0% { transform: scale(.4); opacity: 0 } 40% { transform: scale(1.15); opacity: 1 } 100% { transform: scale(1); opacity: 1 } }
         @keyframes shake { 0%,100% { transform: rotate(0) } 20% { transform: rotate(-3deg) } 40% { transform: rotate(3deg) } 60% { transform: rotate(-2deg) } 80% { transform: rotate(2deg) } }
         @keyframes lidOpen { 0% { transform: rotateX(0) } 100% { transform: rotateX(-125deg) } }
-        @keyframes shirtRise { 0% { transform: translateY(40%) scale(.7); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(-62%) scale(1); opacity: 1 } }
+        @keyframes shirtRise { 0% { transform: translateY(45%) scale(.85); opacity: 0 } 30% { opacity: 1 } 100% { transform: translateY(0) scale(1); opacity: 1 } }
         @keyframes boxFall { 0% { transform: translateY(0); opacity: 1 } 100% { transform: translateY(60px); opacity: 0 } }
         @keyframes fadeUp { 0% { transform: translateY(14px); opacity: 0 } 100% { transform: translateY(0); opacity: 1 } }
         @keyframes confetti { 0% { transform: translateY(0) rotate(0); opacity: 1 } 100% { transform: translateY(-160px) rotate(360deg); opacity: 0 } }
@@ -1461,7 +1332,7 @@ export default function Dream3Page() {
       {step <= 2 && (
         <section className="mx-auto w-full max-w-3xl">
           {renderProgressDots()}
-          {renderSearchPanel(true)}
+          {renderSearchPanel()}
           {step > 0 && (
             <button
               onClick={() => setStep(step - 1)}
@@ -1530,7 +1401,11 @@ export default function Dream3Page() {
       {/* ================= UNBOXING: COUNTDOWN 3-2-1 + REVEAL ================= */}
       {step === 5 && (
         <section className="mx-auto w-full max-w-[540px] text-center">
-          <div className="relative mx-auto mt-6 flex h-[420px] w-full items-end justify-center sm:h-[480px]">
+          <div
+            className={`relative mx-auto mt-6 w-full overflow-hidden ${
+              unboxPhase === "countdown" ? "min-h-[420px]" : ""
+            }`}
+          >
             {unboxPhase === "countdown" && (
               <div
                 key={countdown}
@@ -1540,43 +1415,43 @@ export default function Dream3Page() {
                 {countdown}
               </div>
             )}
-            {/* Shirt rises out of the box */}
+            {/* Shirt rises out of the box and stays put (no floating gap) */}
             {unboxPhase !== "countdown" && (
               <div
-                className="absolute bottom-0 left-1/2 z-10 w-[88%] -translate-x-1/2"
+                className="relative z-10 mx-auto w-[88%]"
                 style={{ animation: "shirtRise 1.4s cubic-bezier(.2,.8,.2,1) .35s both" }}
               >
                 {renderDream3Design(false)}
               </div>
             )}
-            {/* Box */}
-            <div
-              className="relative z-20 h-[170px] w-[78%]"
-              style={{
-                perspective: "900px",
-                animation:
-                  unboxPhase === "countdown"
-                    ? `shake ${countdown === 1 ? ".35s" : ".6s"} ease-in-out infinite`
-                    : unboxPhase === "done"
-                    ? "boxFall .8s ease forwards"
-                    : undefined,
-              }}
-            >
+            {/* Box: shakes during the countdown, opens, then drops away */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center">
               <div
-                className="absolute -top-5 left-[-2%] z-30 flex h-10 w-[104%] items-center justify-center border-2 border-[#8a6a3d] bg-[#b88a4f] text-xs font-black tracking-wide text-[#3a2a12]"
+                className="relative h-[170px] w-[78%]"
                 style={{
-                  transformOrigin: "top center",
-                  transformStyle: "preserve-3d",
-                  animation: unboxPhase !== "countdown" ? "lidOpen .8s ease-out forwards" : undefined,
+                  perspective: "900px",
+                  animation:
+                    unboxPhase === "countdown"
+                      ? `shake ${countdown === 1 ? ".35s" : ".6s"} ease-in-out infinite`
+                      : "boxFall .7s ease 1s forwards",
                 }}
               >
-                CARSCENE
-              </div>
-              <div className="absolute inset-x-0 bottom-0 top-3 z-20 flex flex-col items-center justify-center border-2 border-[#8a6a3d] bg-[#c99a5b]">
-                <div className="absolute left-1/2 top-0 h-full w-10 -translate-x-1/2 bg-[#a9793a]/40" />
-                <span className="relative bg-black px-4 py-2 text-sm font-black text-white">
-                  Dream 3
-                </span>
+                <div
+                  className="absolute -top-5 left-[-2%] z-30 flex h-10 w-[104%] items-center justify-center border-2 border-[#8a6a3d] bg-[#b88a4f] text-xs font-black tracking-wide text-[#3a2a12]"
+                  style={{
+                    transformOrigin: "top center",
+                    transformStyle: "preserve-3d",
+                    animation: unboxPhase !== "countdown" ? "lidOpen .8s ease-out forwards" : undefined,
+                  }}
+                >
+                  CARSCENE
+                </div>
+                <div className="absolute inset-x-0 bottom-0 top-3 z-20 flex flex-col items-center justify-center border-2 border-[#8a6a3d] bg-[#c99a5b]">
+                  <div className="absolute left-1/2 top-0 h-full w-10 -translate-x-1/2 bg-[#a9793a]/40" />
+                  <span className="relative bg-black px-4 py-2 text-sm font-black text-white">
+                    Dream 3
+                  </span>
+                </div>
               </div>
             </div>
             {/* Confetti */}
@@ -1595,18 +1470,14 @@ export default function Dream3Page() {
               ))}
           </div>
           {unboxPhase === "done" && (
-            <div className="mt-4" style={{ animation: "fadeUp .5s ease both" }}>
-              <h2 className="text-2xl font-black">Your Dream 3 is ready.</h2>
-              <p className="mt-1 text-sm font-bold text-white/55">
-                {slots.map((car) => car?.model).join(" • ")}
-              </p>
+            <div className="mt-3" style={{ animation: "fadeUp .5s ease both" }}>
               <button
                 onClick={() => {
                   if (!allSlotsFilled || isMakingDesign) return;
                   makePoster(shirtSize);
                 }}
                 disabled={!allSlotsFilled || isMakingDesign}
-                className={`mt-5 w-full py-4 text-sm font-black text-white transition active:scale-[0.97] ${
+                className={`w-full py-4 text-sm font-black text-white transition active:scale-[0.97] ${
                   isMakingDesign ? "bg-red-700" : "bg-red-600 hover:bg-red-700 animate-pulse"
                 }`}
               >
@@ -1620,241 +1491,16 @@ export default function Dream3Page() {
                 $39.99 • Free Shipping
               </div>
               <button
-                onClick={() => {
-                  setStep(6);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
+                onClick={performRestartDream3}
                 className="mt-3 w-full bg-white/10 py-4 text-sm font-black text-white transition hover:bg-white/15 active:scale-[0.97]"
               >
-                Edit My Design
+                Restart
               </button>
             </div>
           )}
         </section>
       )}
 
-      {/* ================= FULL EDITOR (your original page layout) ================= */}
-      {step === 6 && (
-      <div className="mx-auto grid w-full max-w-7xl gap-6 md:grid-cols-[420px_minmax(0,1fr)] md:gap-8">
-        <section className="order-2 min-w-0 overflow-hidden">
-        <div
-          ref={instructionsRef}
-          className="mx-auto mb-4 w-full max-w-[540px] text-center"
-        >
-          <p className="text-sm font-bold text-white/55">
-            Tap any car to replace it
-          </p>
-        </div>
-            <div className="mx-auto mb-4 w-full max-w-[540px] overflow-hidden">
-              <div ref={posterRef} className="relative overflow-hidden">
-                {renderDream3Design(false)}
-              </div>
-            </div>
-        <div className="mx-auto mb-2 grid w-full max-w-[540px] gap-4">
-          <div className="grid grid-cols-3 gap-2">
-            <button
-              onClick={shuffleCarOrder}
-              disabled={!allSlotsFilled}
-              className="bg-white/10 px-5 py-4 text-sm font-black text-white transition hover:bg-white/15 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-40"
-            >
-              Shuffle
-            </button>
-            <button
-              onClick={() => {
-                if (allSlotsFilled) {
-                  setShowRestartConfirm(true);
-                  return;
-                }
-                setSelectedSlot(null);
-                setSelectedBrand(null);
-                setQuery("");
-                setSearchView("featured");
-                searchSectionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
-              className="bg-red-600 px-5 py-4 text-sm font-black text-white transition hover:bg-red-700 active:scale-[0.97]"
-            >
-              Add Car
-            </button>
-            <button
-              onClick={restartDream3}
-              className="bg-white/10 px-5 py-4 text-sm font-black text-white transition hover:bg-white/15 active:scale-[0.97]"
-            >
-              Restart
-            </button>
-          </div>
-        </div>
-        <div className="mx-auto mb-2 grid w-full max-w-[540px] gap-4">
-          <button
-            onClick={() => {
-              if (!allSlotsFilled || isMakingDesign) return;
-              makePoster(shirtSize);
-            }}
-            disabled={!allSlotsFilled || isMakingDesign}
-            className={`w-full py-4 text-sm font-black transition active:scale-[0.97] ${
-              isMakingDesign
-                ? "bg-red-700 text-white"
-                : allSlotsFilled
-                ? "bg-red-600 text-white hover:bg-red-700 animate-pulse"
-                : "cursor-not-allowed bg-white/10 text-white"
-            }`}
-          >
-            {!allSlotsFilled
-              ? "Fill all 3 slots"
-              : isMakingDesign
-              ? "Preparing Checkout..."
-              : `Checkout • ${shirtSize} • ${
-                  shirtColor === "True Navy" ? "Navy" : shirtColor
-                }`}
-          </button>
-        </div>
-        <div className="mx-auto mb-4 w-full max-w-[540px]">
-          <div className="grid gap-2">
-            <SizePicker />
-            <ColorPicker />
-          </div>
-          <div className="mt-4 rounded-sm bg-white/5 py-2 text-center text-xs font-bold text-white/45">
-             $39.99 • Free Shipping
-          </div>
-        </div>
-        <div className="mx-auto mb-4 grid w-full max-w-[540px] gap-2">
-          {displaySlots.map(({ car, realIndex }, index) => (
-            <button
-              key={index}
-              type="button"
-              onClick={() => selectSlot(realIndex)}
-              style={
-                car
-                  ? {
-                      backgroundColor: classTint(classFromPrice(car.price)),
-                      color: "black",
-                    }
-                  : undefined
-              }
-              className={`w-full px-4 py-3 text-left text-sm font-black transition ${
-                car
-                  ? "hover:brightness-95"
-                  : "bg-red-600 text-white hover:bg-red-700"
-              }`}
-            >
-              {car ? (
-                <div className="flex items-center justify-between gap-3">
-                  <span className="min-w-0 truncate">{car.model}</span>
-                  <span className="shrink-0 bg-black/10 px-3 py-1 text-xs font-black text-black/70">
-                    Replace
-                  </span>
-                </div>
-              ) : (
-                "Select a Car"
-              )}
-            </button>
-          ))}
-        </div>
-        <div className="mx-auto mb-4 w-full max-w-[540px]">
-          <div className="relative flex min-h-[260px] flex-col overflow-hidden border border-white/10 bg-white/[0.04] p-6">
-            <img
-              src="/shirtman.png"
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-80"
-            />
-            <div className="relative z-10 flex h-full flex-1 flex-col justify-end">
-              <h3 className="text-lg font-black">
-                Get 10% Off Your Dream 3 Shirt
-              </h3>
-              <p className="mt-1 text-sm text-white">
-                {emailSubmitted
-                  ? "Success! Use code DREAM3 at checkout."
-                  : "Enter your email and we'll display a coupon code."}
-              </p>
-              {!emailSubmitted && (
-                <div className="mt-3 flex gap-2">
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="Email address"
-                    className="min-w-0 flex-1 border border-white bg-white/10 px-4 py-3 text-white placeholder:text-white/70 outline-none"
-                  />
-                  <button
-                    onClick={submitEmail}
-                    disabled={isSubmittingEmail}
-                    className="bg-red-600 px-5 py-3 font-black text-white hover:bg-red-700 disabled:opacity-60"
-                  >
-                    {isSubmittingEmail ? "Saving..." : "Get 10% Off"}
-                  </button>
-                </div>
-              )}
-            </div>
-          </div>
-          <div className="mt-4 rounded-sm bg-white/5 py-2 text-center text-xs font-bold text-white/45">
-            100+ Orders • Opening Day: July 6, 2026
-          </div>
-          {/* APP DOWNLOAD */}
-          <div className="mt-4 border border-white/10 bg-white/[0.04] p-4">
-            <h3 className="text-lg font-black">
-              Car Spotter? We Made an App.
-            </h3>
-            <p className="mt-1 text-sm text-white/60">
-              Build your dream garage and go car spotting.
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              <a
-                href="https://apps.apple.com/us/app/carscene-dream-garage/id6760978493"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
-              >
-                iPhone
-              </a>
-              <a
-                href="https://play.google.com/store/apps/details?id=com.carscene.app"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
-              >
-                Android
-              </a>
-            </div>
-          </div>
-        </div>
-        </section>
-        <section className="order-1 mx-auto w-full max-w-[700px] min-w-0 md:mx-0 md:max-w-none">
-          {renderSearchPanel(false)}
-        </section>
-      </div>
-      )}
-
-      {showRestartConfirm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-4">
-          <div className="w-full max-w-[420px] border border-white/10 bg-[#111] p-5 text-center shadow-2xl">
-            <h3 className="text-xl font-black text-white">
-              Restart your Dream 3?
-            </h3>
-            <p className="mt-2 text-sm font-bold text-white/60">
-              This will remove your 3 chosen cars and take you back to the top to select 3 cars again.
-            </p>
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setShowRestartConfirm(false)}
-                className="bg-white/10 py-4 text-sm font-black text-white transition hover:bg-white/15 active:scale-[0.97]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setShowRestartConfirm(false);
-                  performRestartDream3();
-                }}
-                className="bg-red-600 py-4 text-sm font-black text-white transition hover:bg-red-700 active:scale-[0.97]"
-              >
-                Restart
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       <div className="pointer-events-none fixed left-0 top-0 opacity-0">
         <div
           ref={exportRef}
