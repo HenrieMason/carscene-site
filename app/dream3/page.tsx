@@ -1386,7 +1386,6 @@ export default function Dream3Page() {
             {WIZARD_QUESTIONS[3]}
           </h1>
           <ColorPicker />
-          <p className="mt-2 text-center text-sm font-black text-white/60">{shirtColor}</p>
           <button
             onClick={() => setStep(4)}
             className="mt-5 w-full bg-red-600 py-4 text-sm font-black text-white transition hover:bg-red-700 active:scale-[0.97]"
