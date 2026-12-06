@@ -609,7 +609,9 @@ export default function Dream3Page() {
       while (next.length < 3) {
         next.push(null);
       }
-      next[step] = car;
+      // 1st car -> middle, 2nd car -> left, 3rd car -> right
+      const SLOT_FOR_STEP = [1, 0, 2];
+      next[SLOT_FOR_STEP[step]] = car;
       return next;
     });
     setSelectedBrand(null);
