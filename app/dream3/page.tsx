@@ -1308,6 +1308,37 @@ export default function Dream3Page() {
       </div>
     );
   }
+  // App download block (shown under the color and size questions)
+  function renderAppBlock() {
+    return (
+      <div className="mt-6 border border-white/10 bg-white/[0.04] p-4 text-left">
+        <h3 className="text-lg font-black">
+          Car Spotter? We Made an App.
+        </h3>
+        <p className="mt-1 text-sm text-white/60">
+          Build your dream garage and go car spotting.
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <a
+            href="https://apps.apple.com/us/app/carscene-dream-garage/id6760978493"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
+          >
+            iPhone
+          </a>
+          <a
+            href="https://play.google.com/store/apps/details?id=com.carscene.app"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
+          >
+            Android
+          </a>
+        </div>
+      </div>
+    );
+  }
   return (
     <main className="min-h-screen overflow-x-hidden bg-black px-4 py-5 text-white md:p-6">
       <style>{`
@@ -1368,6 +1399,7 @@ export default function Dream3Page() {
           >
             ← Back
           </button>
+          {renderAppBlock()}
         </section>
       )}
 
@@ -1395,6 +1427,7 @@ export default function Dream3Page() {
           >
             ← Back
           </button>
+          {renderAppBlock()}
         </section>
       )}
 
@@ -1478,11 +1511,7 @@ export default function Dream3Page() {
                   isMakingDesign ? "bg-red-700" : "bg-red-600 hover:bg-red-700 animate-pulse"
                 }`}
               >
-                {isMakingDesign
-                  ? "Preparing Checkout..."
-                  : `Checkout • ${shirtSize} • ${
-                      shirtColor === "True Navy" ? "Navy" : shirtColor
-                    }`}
+                {isMakingDesign ? "Preparing Checkout..." : "Checkout"}
               </button>
               <div className="mt-3 rounded-sm bg-white/5 py-2 text-xs font-bold text-white/45">
                 $39.99 • Free Shipping
@@ -1493,33 +1522,6 @@ export default function Dream3Page() {
               >
                 Restart
               </button>
-              {/* APP DOWNLOAD */}
-              <div className="mt-6 border border-white/10 bg-white/[0.04] p-4 text-left">
-                <h3 className="text-lg font-black">
-                  Car Spotter? We Made an App.
-                </h3>
-                <p className="mt-1 text-sm text-white/60">
-                  Build your dream garage and go car spotting.
-                </p>
-                <div className="mt-3 grid grid-cols-2 gap-2">
-                  <a
-                    href="https://apps.apple.com/us/app/carscene-dream-garage/id6760978493"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
-                  >
-                    iPhone
-                  </a>
-                  <a
-                    href="https://play.google.com/store/apps/details?id=com.carscene.app"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="bg-white/10 px-4 py-3 text-center text-sm font-black text-white transition hover:bg-white/15"
-                  >
-                    Android
-                  </a>
-                </div>
-              </div>
             </div>
           )}
         </section>
