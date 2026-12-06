@@ -373,7 +373,7 @@ export default function Dream3Page() {
   const [hasCustomizedDream3, setHasCustomizedDream3] = useState(false);
   // NEW: guided flow state
   const [step, setStep] = useState(0);
-  const [sizeChosen, setSizeChosen] = useState(false);
+  const [sizeChosen, setSizeChosen] = useState(true); // XL is preselected
   const [countdown, setCountdown] = useState(3);
   const [unboxPhase, setUnboxPhase] = useState<"countdown" | "opening" | "done">("countdown");
   function getRandomDream3() {
@@ -448,7 +448,7 @@ export default function Dream3Page() {
   const [pulseCheckout, setPulseCheckout] = useState(false);
   const [showIntroPopup, setShowIntroPopup] = useState(false);
   const [shirtColor, setShirtColor] = useState<ShirtColor>("Black");
-  const [shirtSize, setShirtSize] = useState<ShirtSize>("L");
+  const [shirtSize, setShirtSize] = useState<ShirtSize>("XL");
   const allSlotsFilled = slots.every((slot) => slot !== null);
   useEffect(() => {
     designGenerationRef.current += 1;
@@ -595,7 +595,7 @@ export default function Dream3Page() {
     setFeaturedSeed((seed) => seed + 1);
     // NEW: restart goes back to question 1
     setStep(0);
-    setSizeChosen(false);
+    setSizeChosen(true);
     requestAnimationFrame(() => {
       window.scrollTo({ top: 0, behavior: "smooth" });
     });
